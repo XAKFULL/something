@@ -1,7 +1,7 @@
 {
     "name": "Auth",
     "alias": "auth",
-    "description": "",
+    "description": "Модуль авторизации",
     "keywords": [],
     "priority": 0,
     "providers": [

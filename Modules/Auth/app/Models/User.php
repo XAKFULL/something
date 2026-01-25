@@ -1,17 +1,27 @@
 <?php
 
-// app/Models/User.php
 namespace Modules\Auth\Models;
 
-use Illuminate\Foundation\Auth\User as Authenticatable;
-use Illuminate\Notifications\Notifiable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use App\Models\User as BaseUser;
 use Laravel\Passport\HasApiTokens;
+use Modules\Auth\Contracts\HasType;
 
-class User extends Authenticatable
+class User extends BaseUser implements HasType
 {
-    use HasApiTokens, Notifiable;
+    use HasApiTokens;
 
-    protected $table = 'users';
-    protected $fillable = ['email', 'password', 'name'];
-    protected $hidden = ['password'];
+    protected $fillable = ['email', 'password'];
+    protected $hidden = ['password', 'remember_token'];
+    protected $casts = [
+        'email_verified_at' => 'datetime',
+        'created_at' => 'datetime',
+        'updated_at' => 'datetime',
+        'password' => 'hash',
+    ];
+
+    public function getType(): string
+    {
+        return 'user';
+    }
 }

@@ -1,14 +1,22 @@
 <?php
+
 namespace Modules\Auth\Repositories;
 
 use Modules\Auth\Models\User;
 
 class UserRepository
 {
-    public function __construct(protected User $model) {}
-
-    public function findByEmail(string $email): ?object
+    public function findByEmail(string $email): ?User
     {
-        return $this->model->where('email', $email)->first();
+        return User::where('email', $email)->first();
+    }
+
+    public function create(array $data): User
+    {
+        $user = new User();
+        $user->fill($data);
+        $user->save();
+
+        return $user;
     }
 }

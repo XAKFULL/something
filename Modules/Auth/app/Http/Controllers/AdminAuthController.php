@@ -2,49 +2,101 @@
 
 namespace Modules\Auth\Http\Controllers;
 
-use Illuminate\Http\RedirectResponse;
-use Illuminate\View\View;
-use Modules\Auth\DTO\AdminAuthCredentialsDTO;
-use Modules\Auth\Http\Requests\AdminLoginRequest;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Hash;
+use Modules\Auth\Models\Admin;
+use Modules\Auth\Http\Requests\Admin\LoginRequest;
+use Modules\Auth\Http\Requests\Admin\ForgotPasswordRequest;
 use Modules\Auth\Repositories\AdminRepository;
+use Modules\Auth\Services\AuthService;
+use Modules\Auth\Services\PasswordResetService;
+use Modules\Auth\Transformers\AdminResource;
 
-class AdminAuthController
+/**
+ * @group Admins
+ */
+class AdminAuthController extends Controller
 {
-public function __construct(
-private readonly AdminRepository $adminRepository
-) {}
+    public function __construct(
+        protected AuthService $authService,
+        protected AdminRepository $adminRepository,
+        protected PasswordResetService $resetService
+    ) {}
 
-public function showLoginForm(): View
-{
-return view('auth::frontend.login');
+    /**
+     * @unauthenticated
+     * @bodyParam login string required Логин или email. Example: admin
+     * @bodyParam password string required Пароль. Example: 12345678
+     */
+    public function login(LoginRequest $request): JsonResponse
+    {
+        $admin = $this->adminRepository->findByLogin($request->validated());
+
+        if (!$admin || !Hash::check($request->password, $admin->password)) {
+            return response()->json(['error' => 'Unauthorized'], 401);
+        }
+
+        return response()->json(
+            $this->authService->login($admin, $request->validated())
+        );
+    }
+
+    /**
+     * @unauthenticated
+     * @bodyParam email string required Email администратора. Example: admin@example.com
+     */
+    public function forgotPassword(ForgotPasswordRequest $request): JsonResponse
+    {
+        $admin = $this->adminRepository->findByCredentials(['email' => $request->email]);
+
+        if ($admin) {
+            $this->resetService->sendResetLink($admin);
+        }
+
+        return response()->json([
+            'message' => 'Ссылка для сброса пароля отправлена на email'
+        ]);
+    }
+
+    /**
+     * @unauthenticated
+     * @urlParam token string required Токен сброса пароля. Example: abcdef123456
+     * @bodyParam email string required Email администратора. Example: admin@admin.ru
+     * @bodyParam password string required Новый пароль. Example: newsecret
+     */
+    public function resetPassword(string $token, ForgotPasswordRequest $request): JsonResponse
+    {
+        $admin = $this->adminRepository->findByCredentials(['email' => $request->email]);
+
+        if (!$admin || $admin->remember_token !== $token) {
+            return response()->json(['error' => 'Invalid token'], 400);
+        }
+
+        $this->resetService->resetPassword($admin, $request->password);
+
+        return response()->json([
+            'message' => 'Пароль успешно изменен'
+        ]);
+    }
+
+    /**
+     * @subgroup Авторизован
+     */
+    public function logout(): JsonResponse
+    {
+        $this->authService->logout(auth('admin')->user());
+
+        return response()->json(null, 204);
+    }
+
+    /**
+     * @subgroup Авторизован
+     */
+    public function me(): JsonResponse
+    {
+        return response()->json(
+            new AdminResource(auth('admin')->user())
+        );
+    }
 }
-
-public function login(LoginRequest $request): RedirectResponse
-{
-$dto = new AuthCredentialsDTO(
-$request->email,
-$request->password,
-$request->boolean('remember')
-);
-
-$user = $this->userRepository->findByEmail($dto->email);
-
-if (!$user || !password_verify($dto->password, $user->password)) {
-return back()->withErrors(['email' => 'Invalid credentials']);
-}
-
-auth()->guard('frontend')->login($user, $dto->remember);
-session()->put('expires_at', now()->addMinutes(config('auth.session.frontend')));
-
-return redirect()->intended('/dashboard');
-}
-
-public function logout(): RedirectResponse
-{
-auth()->guard('frontend')->logout();
-session()->invalidate();
-return redirect('/login');
-}
-}
-
-// Контроллер для админки (Admin\AuthController) - аналогичный с заменой guard и редиректов
