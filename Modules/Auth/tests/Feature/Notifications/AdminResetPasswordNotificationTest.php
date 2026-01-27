@@ -9,7 +9,7 @@ test('notification sends email with valid reset link', function () {
     Notification::fake();
 
     $admin = createTestAdmin();
-    $token = 'test_token_' . now()->timestamp;
+    $token = 'test_token_'.now()->timestamp;
 
     $notification = new AdminResetPasswordNotification($token);
 
@@ -32,7 +32,7 @@ test('notification sends email with valid reset link', function () {
 
             expect($queryParams)->toHaveKey('signature');
             expect($queryParams)->toHaveKey('expires');
-            expect($url['path'])->toContain('reset-password/' . $token);
+            expect($url['path'])->toContain('reset-password/'.$token);
 
             return true;
         }
@@ -41,7 +41,7 @@ test('notification sends email with valid reset link', function () {
 
 test('notification creates database record', function () {
     $admin = createTestAdmin();
-    $token = 'test_token_' . now()->timestamp;
+    $token = 'test_token_'.now()->timestamp;
 
     $notification = new AdminResetPasswordNotification($token);
     $data = $notification->toDatabase($admin);
@@ -55,5 +55,5 @@ test('notification creates database record', function () {
 
     // Проверяем валидность URL
     $url = parse_url($data['action_url']);
-    expect($url['path'])->toContain('reset-password/' . $token);
+    expect($url['path'])->toContain('reset-password/'.$token);
 });

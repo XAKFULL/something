@@ -16,10 +16,7 @@ class AdminLoginLinkNotification extends Notification implements ShouldQueue
     /**
      * Create a new notification instance.
      */
-    public function __construct(
-        protected string $token,
-        protected int $validMinutes = 15
-    ) {}
+    public function __construct() {}
 
     /**
      * Get the notification's delivery channels.
@@ -33,9 +30,6 @@ class AdminLoginLinkNotification extends Notification implements ShouldQueue
 
     /**
      * Get the mail representation of the notification.
-     *
-     * @param object $notifiable
-     * @return MailMessage
      */
     public function toMail(object $notifiable): MailMessage
     {
@@ -47,7 +41,7 @@ class AdminLoginLinkNotification extends Notification implements ShouldQueue
             ->line(Lang::get('auth::notifications.login_link.line_1'))
             ->action(Lang::get('auth::notifications.login_link.action'), $loginUrl)
             ->line(Lang::get('auth::notifications.login_link.line_2', [
-                'count' => $this->validMinutes
+                'count' => $this->validMinutes,
             ]))
             ->line(Lang::get('auth::notifications.login_link.line_3'))
             ->salutation(Lang::get('auth::notifications.signature'));
@@ -59,13 +53,12 @@ class AdminLoginLinkNotification extends Notification implements ShouldQueue
     protected function createUrl(object $notifiable): string
     {
         return URL::temporarySignedRoute(
-            'auth.admins.login-via-link',
-            now()->addMinutes($this->validMinutes),
+            config('auth.notifications.admin.login.link', route('auth.admins.login.verify')),
+            now()->addMinutes((int) config('auth.notifications.admin.login.expire', 15)),
             [
-                'token' => $this->token,
                 'email' => $notifiable->email,
             ],
-            false
+            true
         );
     }
 }

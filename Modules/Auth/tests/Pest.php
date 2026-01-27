@@ -4,7 +4,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
 use Modules\Auth\Models\Admin;
 use Modules\Auth\Models\User;
-use Tests\TestCase;
+use Modules\Auth\Tests\TestCase;
 
 uses(TestCase::class, RefreshDatabase::class, WithFaker::class)->in('Feature')->group('Auth');
 uses(TestCase::class)->in('Unit')->group('Auth');

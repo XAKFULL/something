@@ -4,11 +4,16 @@ namespace Modules\Auth\Repositories;
 
 use Modules\Auth\Models\Admin;
 
-class AdminRepository
+class AdminRepository extends BaseRepository
 {
-    public function findByEmail(string $email): ?Admin
+    protected function getModelClass(): string
     {
-        return Admin::where('email', $email)->first();
+        return Admin::class;
+    }
+
+    protected function getLoginField(): string
+    {
+        return 'login';
     }
 
     public function findById(int $id): ?Admin
@@ -21,8 +26,10 @@ class AdminRepository
         return Admin::where('login', $login)->first();
     }
 
-    public function createResetToken(Admin $admin, string $token): void
+    public function changePassword(string $login, string $password): void
     {
-        $admin->forceFill(['remember_token' => $token])->save();
+        $admin = $this->findByLogin($login);
+        $admin->password = $password;
+        $admin->save();
     }
 }

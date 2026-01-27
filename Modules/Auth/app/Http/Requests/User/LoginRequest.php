@@ -1,6 +1,5 @@
 <?php
 
-
 namespace Modules\Auth\Http\Requests\User;
 
 use Illuminate\Foundation\Http\FormRequest;
@@ -11,7 +10,8 @@ use Illuminate\Foundation\Http\FormRequest;
  */
 class LoginRequest extends FormRequest
 {
-    public function authorize(){
+    public function authorize()
+    {
         return true;
     }
 

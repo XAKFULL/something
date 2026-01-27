@@ -1,7 +1,5 @@
 <?php
 
-use Modules\Auth\Models\User;
-
 test('user can login successfully', function () {
     $user = createTestUser();
 
@@ -15,7 +13,7 @@ test('user can login successfully', function () {
             'access_token',
             'token_type',
             'expires_in',
-            'user' => ['id', 'email', 'created_at', 'updated_at']
+            'user' => ['id', 'email', 'created_at', 'updated_at'],
         ])
         ->assertJsonFragment(['email' => $user->email]);
 
@@ -60,7 +58,7 @@ test('authenticated user can get their profile', function () {
     $user = createTestUser();
     $tokens = loginUser($user);
 
-    $this->withHeader('Authorization', 'Bearer ' . $tokens['access_token'])
+    $this->withHeader('Authorization', 'Bearer '.$tokens['access_token'])
         ->getJson('/api/auth/users/me')
         ->assertStatus(200)
         ->assertJsonStructure(['id', 'email', 'created_at', 'updated_at'])
@@ -71,12 +69,12 @@ test('user can logout successfully', function () {
     $user = createTestUser();
     $tokens = loginUser($user);
 
-    $this->withHeader('Authorization', 'Bearer ' . $tokens['access_token'])
+    $this->withHeader('Authorization', 'Bearer '.$tokens['access_token'])
         ->postJson('/api/auth/users/logout')
         ->assertStatus(204);
 
     // Проверяем что токен больше не работает
-    $this->withHeader('Authorization', 'Bearer ' . $tokens['access_token'])
+    $this->withHeader('Authorization', 'Bearer '.$tokens['access_token'])
         ->getJson('/api/auth/users/me')
         ->assertStatus(401);
 });
@@ -93,7 +91,7 @@ test('user token expires after configured time', function () {
     $token->expires_at = now()->subMinute();
     $token->save();
 
-    $this->withHeader('Authorization', 'Bearer ' . $tokens['access_token'])
+    $this->withHeader('Authorization', 'Bearer '.$tokens['access_token'])
         ->getJson('/api/auth/users/me')
         ->assertStatus(401);
 })->group('token_expiration');

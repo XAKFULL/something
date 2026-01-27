@@ -1,14 +1,16 @@
 <?php
 
-
-namespace Modules\Auth\Transformers;
+namespace Modules\Auth\Http\Resources;
 
 use Illuminate\Http\Resources\Json\JsonResource;
+use Modules\Auth\Http\Resources\Admin\AdminResource;
+use Modules\Auth\Http\Resources\User\UserResource;
 
 /**
  * @OA\Schema(
  *     schema="TokenResource",
  *     type="object",
+ *
  *     @OA\Property(property="access_token", type="string", example="1|abcdefghijklmnopqrstuvwxyz"),
  *     @OA\Property(property="token_type", type="string", example="Bearer"),
  *     @OA\Property(property="expires_in", type="integer", example=1200),
@@ -27,7 +29,7 @@ class TokenResource extends JsonResource
                 'admin' => new AdminResource($this->user),
                 'user' => new UserResource($this->user),
                 default => $this->user
-            }
+            },
         ];
     }
 }

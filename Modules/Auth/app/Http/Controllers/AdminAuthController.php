@@ -4,14 +4,12 @@ namespace Modules\Auth\Http\Controllers;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Routing\Controller;
-use Illuminate\Support\Facades\Hash;
-use Modules\Auth\Models\Admin;
-use Modules\Auth\Http\Requests\Admin\LoginRequest;
+use Illuminate\Routing\Exceptions\InvalidSignatureException;
 use Modules\Auth\Http\Requests\Admin\ForgotPasswordRequest;
-use Modules\Auth\Repositories\AdminRepository;
-use Modules\Auth\Services\AuthService;
-use Modules\Auth\Services\PasswordResetService;
-use Modules\Auth\Transformers\AdminResource;
+use Modules\Auth\Http\Requests\Admin\LoginRequest;
+use Modules\Auth\Http\Requests\Admin\ResetPasswordRequest;
+use Modules\Auth\Http\Resources\TokenResource;
+use Modules\Auth\Services\AdminAuthService;
 
 /**
  * @group Admins
@@ -19,84 +17,159 @@ use Modules\Auth\Transformers\AdminResource;
 class AdminAuthController extends Controller
 {
     public function __construct(
-        protected AuthService $authService,
-        protected AdminRepository $adminRepository,
-        protected PasswordResetService $resetService
+        protected AdminAuthService $authService
     ) {}
 
     /**
+     * Отправить магическую ссылку для сброс пароля
+     *
      * @unauthenticated
-     * @bodyParam login string required Логин или email. Example: admin
-     * @bodyParam password string required Пароль. Example: 12345678
+     *
+     * @bodyParam login string required login администратора. Example: admin
+     *
+     * @response 200 {
+     *   "message": "Ссылка для сброса пароля отправлена на вашу почту"
+     * }
      */
-    public function login(LoginRequest $request): JsonResponse
+    public function sendResetPasswordLink(ForgotPasswordRequest $request): JsonResponse
     {
-        $admin = $this->adminRepository->findByLogin($request->validated());
+        try {
+            $this->authService->sendResetPasswordLink($request->validated('login'));
 
-        if (!$admin || !Hash::check($request->password, $admin->password)) {
-            return response()->json(['error' => 'Unauthorized'], 401);
+            return response()->json([
+                'message' => 'Ссылка для сброса пароля отправлена на вашу почту',
+            ]);
+        } catch (\InvalidArgumentException $e) {
+            return response()->json([
+                'error' => 'Admin not found',
+                'message' => 'Администратор с таким логином не найден',
+            ], 404);
+        } catch (\Exception $e) {
+            return response()->json([
+                'error' => 'Failed to send link',
+                'message' => config('app.debug') ? $e->getMessage() : 'Не удалось отправить ссылку',
+            ], 500);
         }
-
-        return response()->json(
-            $this->authService->login($admin, $request->validated())
-        );
     }
 
     /**
+     * Проверить магическую ссылку для сброса пароля и сменить пароль
+     *
      * @unauthenticated
-     * @bodyParam email string required Email администратора. Example: admin@example.com
+     *
+     * @bodyParam email string required email администратора. Example: admin@admin.ru
+     * @bodyParam password string required пароль администратора. Example: 12345678
+     * @bodyParam password_confirmation string required подтверждение пароля администратора. Example: 12345678
+     *
+     * @response 200 {
+     *   "message": 'Пароль успешно изменён',
+     * }
+     * @response 403 {
+     *   "error": "Invalid signature",
+     *   "message": "Ссылка недействительна или истекла"
+     * }
      */
-    public function forgotPassword(ForgotPasswordRequest $request): JsonResponse
+    public function verifyResetPasswordLink(ResetPasswordRequest $request): JsonResponse
     {
-        $admin = $this->adminRepository->findByCredentials(['email' => $request->email]);
+        $this->checkSignature();
 
-        if ($admin) {
-            $this->resetService->sendResetLink($admin);
+        try {
+            $login = $request->validated('login');
+            $password = $request->validated('password');
+
+            $this->authService->resetPassword($login, $password);
+
+            return response()->json([
+                'message' => 'Пароль успешно изменён',
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'error' => 'Failed to reset password',
+                'message' => config('app.debug') ? $e->getMessage() : 'Не удалось изменить пароль',
+            ], 500);
         }
-
-        return response()->json([
-            'message' => 'Ссылка для сброса пароля отправлена на email'
-        ]);
     }
 
     /**
+     * Отправить магическую ссылку для входа без пароля
+     *
      * @unauthenticated
-     * @urlParam token string required Токен сброса пароля. Example: abcdef123456
-     * @bodyParam email string required Email администратора. Example: admin@admin.ru
-     * @bodyParam password string required Новый пароль. Example: newsecret
+     *
+     * @bodyParam login string required login администратора. Example: admin
+     *
+     * @response 200 {
+     *   "message": "Ссылка для входа отправлена на вашу почту"
+     * }
      */
-    public function resetPassword(string $token, ForgotPasswordRequest $request): JsonResponse
+    public function sendLoginLink(LoginRequest $request): JsonResponse
     {
-        $admin = $this->adminRepository->findByCredentials(['email' => $request->email]);
+        try {
+            $this->authService->sendLoginLink($request->validated('login'));
 
-        if (!$admin || $admin->remember_token !== $token) {
-            return response()->json(['error' => 'Invalid token'], 400);
+            return response()->json([
+                'message' => 'Ссылка для входа отправлена на вашу почту',
+            ]);
+        } catch (\InvalidArgumentException $e) {
+            return response()->json([
+                'error' => 'Admin not found',
+                'message' => 'Администратор с таким логином не найден',
+            ], 404);
+        } catch (\Exception $e) {
+            return response()->json([
+                'error' => 'Failed to send link',
+                'message' => config('app.debug') ? $e->getMessage() : 'Не удалось отправить ссылку',
+            ], 500);
         }
-
-        $this->resetService->resetPassword($admin, $request->password);
-
-        return response()->json([
-            'message' => 'Пароль успешно изменен'
-        ]);
     }
 
     /**
-     * @subgroup Авторизован
+     * Проверить магическую ссылку для входа без пароля и авторизовать пользователя
+     *
+     * @unauthenticated
+     *
+     * @bodyParam login string required login администратора. Example: admin
+     *
+     * @response 200 {
+     *   "access_token": "1|abcdefghijklmnopqrstuvwxyz",
+     *   "token_type": "Bearer",
+     *   "expires_in": 31536000,
+     *   "user": {
+     *     "id": 1,
+     *     "email": "admin@admin.ru"
+     *   }
+     * }
+     * @response 403 {
+     *   "error": "Invalid signature",
+     *   "message": "Ссылка недействительна или истекла"
+     * }
      */
-    public function logout(): JsonResponse
+    public function verifyLoginLink(LoginRequest $request): TokenResource|JsonResponse
     {
-        $this->authService->logout(auth('admin')->user());
+        // Проверяем подпись запроса
+        $this->checkSignature();
 
-        return response()->json(null, 204);
+        try {
+            $login = $request->validated('login');
+
+            // Аутентифицируем администратора и получаем токен
+            $token = $this->authService->loginWithoutPassword($login);
+
+            return new TokenResource($token);
+        } catch (\Exception $e) {
+            return response()->json([
+                'error' => 'Authentication failed',
+                'message' => config('app.debug') ? $e->getMessage() : 'Не удалось выполнить вход',
+            ], 500);
+        }
     }
 
     /**
-     * @subgroup Авторизован
+     * Проверка магической ссылки
      */
-    public function me(): JsonResponse
+    protected function checkSignature(bool $absolute = true)
     {
-        return response()->json(
-            new AdminResource(auth('admin')->user())
-        );
+        if (! request()->hasValidSignature($absolute)) {
+            throw new InvalidSignatureException;
+        }
     }
 }

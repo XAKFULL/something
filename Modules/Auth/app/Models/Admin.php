@@ -2,25 +2,15 @@
 
 namespace Modules\Auth\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
-use App\Models\User as BaseUser;
-use Laravel\Passport\HasApiTokens;
-use Modules\Auth\Contracts\HasType;
+use Illuminate\Auth\Passwords\CanResetPassword;
 
-class Admin extends BaseUser implements HasType
+class Admin extends BaseUser
 {
-    use HasApiTokens;
+    use CanResetPassword;
 
     protected $table = 'admins';
-    protected $fillable = ['login', 'email', 'password'];
-    protected $hidden = ['password', 'remember_token'];
 
-    protected $casts = [
-        'email_verified_at' => 'datetime',
-        'created_at' => 'datetime',
-        'updated_at' => 'datetime',
-        'password' => 'hash',
-    ];
+    protected $fillable = ['login', 'email', 'password'];
 
     public function getType(): string
     {

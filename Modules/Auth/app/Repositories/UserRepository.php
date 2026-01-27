@@ -4,19 +4,15 @@ namespace Modules\Auth\Repositories;
 
 use Modules\Auth\Models\User;
 
-class UserRepository
+class UserRepository extends BaseRepository
 {
-    public function findByEmail(string $email): ?User
+    public function getModelClass(): string
     {
-        return User::where('email', $email)->first();
+        return User::class;
     }
 
-    public function create(array $data): User
+    protected function getLoginField(): string
     {
-        $user = new User();
-        $user->fill($data);
-        $user->save();
-
-        return $user;
+        return 'email';
     }
 }

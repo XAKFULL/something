@@ -1,8 +1,7 @@
 <?php
 
-
-use Modules\Auth\Repositories\AdminRepository;
 use Modules\Auth\Models\Admin;
+use Modules\Auth\Repositories\AdminRepository;
 
 test('admin repository can find by credentials', function () {
     $admin = createTestAdmin();
@@ -24,7 +23,7 @@ test('admin repository can create reset token', function () {
     $admin = createTestAdmin();
     $repository = app(AdminRepository::class);
 
-    $token = 'test_token_' . now()->timestamp;
+    $token = 'test_token_'.now()->timestamp;
     $repository->createResetToken($admin, $token);
 
     $this->assertEquals($token, $admin->fresh()->remember_token);

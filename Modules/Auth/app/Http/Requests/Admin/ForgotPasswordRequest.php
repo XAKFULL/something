@@ -1,6 +1,5 @@
 <?php
 
-
 namespace Modules\Auth\Http\Requests\Admin;
 
 use Illuminate\Foundation\Http\FormRequest;

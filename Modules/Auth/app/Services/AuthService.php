@@ -3,46 +3,60 @@
 namespace Modules\Auth\Services;
 
 use Illuminate\Auth\Events\Login;
-use Illuminate\Support\Facades\Hash;
-use Laravel\Passport\Passport;
-use Modules\Auth\Contracts\HasType;
-use Modules\Auth\Repositories\AdminRepository;
-use Modules\Auth\Repositories\UserRepository;
+use Illuminate\Auth\Events\Logout;
+use Modules\Auth\Models\BaseUser;
 
-class AuthService
+abstract class AuthService
 {
-    public function __construct(
-        protected UserRepository $userRepository,
-        protected AdminRepository $adminRepository,
-        protected TokenService $tokenService
-    ) {}
+    abstract public function getGuardName(): string;
 
-    public function login(HasType $user, array $credentials): array
+    abstract public function getRepository(): string;
+
+    protected $repository;
+
+    public function __construct()
     {
-        $this->validateCredentials($user, $credentials['password']);
-
-        event(new Login(request(), $user, $remember = false));
-
-        return $this->tokenService->createToken(
-            $user,
-            $user->getType(),
-            config("auth-module.sessions.{$user->getType()}.lifetime")
-        );
+        $this->repository = app($this->getRepository());
     }
 
-    public function logout(HasType $user): void
+    public function getUser(): ?BaseUser
     {
-        $user->tokens()->delete();
-    }
+        $user = auth($this->getGuardName())->user();
 
-    protected function validateCredentials(HasType $user, string $password): void
-    {
-        if (!$user instanceof \Illuminate\Contracts\Auth\Authenticatable) {
-            throw new \LogicException('User must implement Authenticatable contract');
+        if ($user && ! $user instanceof BaseUser) {
+            throw new \RuntimeException(
+                sprintf('User must be instance of BaseUser, %s given', get_class($user))
+            );
         }
 
-        if (!Hash::check($password, $user->getAuthPassword())) {
-            throw new \Exception('Invalid credentials');
+        return $user;
+    }
+
+    public function login(array $credentials): \Laravel\Passport\PersonalAccessTokenResult
+    {
+        $user = $this->repository->findByCredentials($credentials);
+
+        if (! $user) {
+            throw new \InvalidArgumentException('Invalid credentials');
+        }
+
+        if (! $this->repository->verifyPassword($user, $credentials['password'])) {
+            throw new \InvalidArgumentException('Invalid credentials');
+        }
+
+        event(new Login($this->getGuardName(), $user, (bool) ($credentials['remember'] ?? false)));
+
+        return $user->createToken($user->getType(), ['*']);
+    }
+
+    public function logout(): void
+    {
+        $user = $this->getUser();
+
+        if ($user instanceof BaseUser) {
+            $user->tokens()->update(['revoked' => true]);
+
+            event(new Logout($this->getGuardName(), $user));
         }
     }
 }

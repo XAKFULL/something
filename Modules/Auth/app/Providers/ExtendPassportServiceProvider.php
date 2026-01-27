@@ -2,11 +2,7 @@
 
 namespace Modules\Auth\Providers;
 
-use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
-use Nwidart\Modules\Traits\PathNamespace;
-use RecursiveDirectoryIterator;
-use RecursiveIteratorIterator;
 use Laravel\Passport\Passport;
 
 class ExtendPassportServiceProvider extends ServiceProvider
@@ -16,26 +12,11 @@ class ExtendPassportServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-//        $this->registerPolicies();
-
         Passport::tokensExpireIn(now()->addMinutes(
-            config('auth-module.sessions.user.lifetime')
+            config('auth.sessions.user.lifetime')
         ));
 
         Passport::refreshTokensExpireIn(now()->addDays(30));
-
-        // Регистрация OAuth-клиентов для админов TODO проверь почему нет методов
-//        Passport::personalAccessClient(
-//            User::class,
-//            config('passport.personal_access_client.id'),
-//            config('passport.personal_access_client.secret')
-//        );
-//
-//        Passport::personalAccessClient(
-//            Admin::class,
-//            config('passport.admin_personal_access_client.id'),
-//            config('passport.admin_personal_access_client.secret')
-//        );
     }
 
     /**
@@ -43,9 +24,8 @@ class ExtendPassportServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        Passport::ignoreRoutes();
     }
-
-
 
     /**
      * Get the services provided by the provider.

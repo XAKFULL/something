@@ -1,6 +1,5 @@
 <?php
 
-
 use Illuminate\Support\Facades\Notification;
 use Modules\Auth\Notifications\AdminResetPasswordNotification;
 use Modules\Auth\Services\PasswordResetService;
@@ -14,7 +13,7 @@ test('password reset service creates valid reset link', function () {
     expect($link)
         ->toBeString()
         ->toContain('/api/auth/admins/reset-password/')
-        ->toContain('email=' . urlencode($admin->email));
+        ->toContain('email='.urlencode($admin->email));
 
     $this->assertNotNull($admin->fresh()->remember_token);
     $this->assertEquals(64, strlen($admin->fresh()->remember_token));
@@ -36,6 +35,7 @@ test('password reset service sends notification', function () {
             expect($mail->actionUrl)
                 ->toBeString()
                 ->toContain('/api/auth/admins/reset-password/');
+
             return true;
         }
     );

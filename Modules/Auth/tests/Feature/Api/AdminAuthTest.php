@@ -2,7 +2,6 @@
 
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
-use Modules\Auth\Models\Admin;
 use Modules\Auth\Notifications\AdminResetPasswordNotification;
 
 test('admin can login successfully', function () {
@@ -18,7 +17,7 @@ test('admin can login successfully', function () {
             'access_token',
             'token_type',
             'expires_in',
-            'user' => ['id', 'login', 'email', 'created_at', 'updated_at']
+            'user' => ['id', 'login', 'email', 'created_at', 'updated_at'],
         ])
         ->assertJsonFragment(['login' => $admin->login]);
 
@@ -77,10 +76,11 @@ test('admin can request password reset', function () {
 
             // Проверяем формат ссылки
             $this->assertStringContainsString('/api/auth/admins/reset-password/', $link);
-            $this->assertStringContainsString('email=' . urlencode($admin->email), $link);
+            $this->assertStringContainsString('email='.urlencode($admin->email), $link);
 
             // Проверяем что токен сохранен в БД
             $this->assertNotNull($admin->fresh()->remember_token);
+
             return true;
         }
     );
@@ -104,7 +104,7 @@ test('password reset request validation', function ($field, $value, $expectedErr
 
 test('admin can reset password with valid token', function () {
     $admin = createTestAdmin();
-    $token = 'valid_token_' . now()->timestamp;
+    $token = 'valid_token_'.now()->timestamp;
 
     $admin->forceFill(['remember_token' => $token])->save();
 
@@ -161,7 +161,7 @@ test('reset password validation rules', function ($field, $value, $expectedError
     ];
 
     if ($field === 'token') {
-        $uri = "/api/auth/admins/reset-password/invalid_token";
+        $uri = '/api/auth/admins/reset-password/invalid_token';
     } else {
         $uri = "/api/auth/admins/reset-password/{$token}";
         $payload[$field] = $value;
@@ -188,7 +188,7 @@ test('admin token expires after 20 minutes of inactivity', function () {
     $token->last_used_at = now()->subMinutes(21);
     $token->save();
 
-    $this->withHeader('Authorization', 'Bearer ' . $tokens['access_token'])
+    $this->withHeader('Authorization', 'Bearer '.$tokens['access_token'])
         ->getJson('/api/auth/admins/me')
         ->assertStatus(401);
 })->group('token_expiration');
@@ -202,7 +202,7 @@ test('admin token remains valid with activity', function () {
     $token->last_used_at = now()->subMinutes(15);
     $token->save();
 
-    $this->withHeader('Authorization', 'Bearer ' . $tokens['access_token'])
+    $this->withHeader('Authorization', 'Bearer '.$tokens['access_token'])
         ->getJson('/api/auth/admins/me')
         ->assertStatus(200);
 })->group('token_expiration');

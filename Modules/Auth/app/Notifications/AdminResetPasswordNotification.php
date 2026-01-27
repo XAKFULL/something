@@ -8,7 +8,6 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\URL;
-use Illuminate\Support\Carbon;
 
 class AdminResetPasswordNotification extends Notification implements ShouldQueue
 {
@@ -17,12 +16,7 @@ class AdminResetPasswordNotification extends Notification implements ShouldQueue
     /**
      * Create a new notification instance.
      */
-    public function __construct(
-        protected string $token,
-        protected ?int $expireMinutes = null
-    ) {
-        $this->expireMinutes = $expireMinutes ?? config('auth-module.passwords.admin.expire', 60);
-    }
+    public function __construct() {}
 
     /**
      * Get the notification's delivery channels.
@@ -36,9 +30,6 @@ class AdminResetPasswordNotification extends Notification implements ShouldQueue
 
     /**
      * Get the mail representation of the notification.
-     *
-     * @param object $notifiable
-     * @return MailMessage
      */
     public function toMail(object $notifiable): MailMessage
     {
@@ -50,7 +41,7 @@ class AdminResetPasswordNotification extends Notification implements ShouldQueue
             ->line(Lang::get('auth::notifications.reset_password.line_1'))
             ->action(Lang::get('auth::notifications.reset_password.action'), $resetUrl)
             ->line(Lang::get('auth::notifications.reset_password.line_2', [
-                'count' => $this->expireMinutes
+                'count' => $this->expireMinutes,
             ]))
             ->line(Lang::get('auth::notifications.reset_password.line_3'))
             ->salutation(Lang::get('auth::notifications.signature'));
@@ -62,13 +53,12 @@ class AdminResetPasswordNotification extends Notification implements ShouldQueue
     protected function createUrl(object $notifiable): string
     {
         return URL::temporarySignedRoute(
-            'auth.admins.reset-password',
-            now()->addMinutes($this->expireMinutes),
+            config('auth.notifications.admin.reset_password.link', route('auth.admins.password.verify')),
+            now()->addMinutes((int) config('auth.notifications.admin.password.expire', 60)),
             [
-                'token' => $this->token,
-                'email' => $notifiable->getEmailForPasswordReset(),
+                'email' => $notifiable->email,
             ],
-            false
+            true
         );
     }
 }

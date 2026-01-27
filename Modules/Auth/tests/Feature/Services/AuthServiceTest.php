@@ -1,9 +1,8 @@
 <?php
 
-
+use Modules\Auth\Models\User;
 use Modules\Auth\Services\AuthService;
 use Modules\Auth\Services\TokenService;
-use Modules\Auth\Models\User;
 
 test('auth service can login user', function () {
     $user = createTestUser();

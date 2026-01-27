@@ -1,8 +1,7 @@
 <?php
 
-
-use Modules\Auth\Repositories\UserRepository;
 use Modules\Auth\Models\User;
+use Modules\Auth\Repositories\UserRepository;
 
 test('user repository can find by email', function () {
     $user = createTestUser();
